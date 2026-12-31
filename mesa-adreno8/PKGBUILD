@@ -21,11 +21,22 @@ makedepends=(
   'wayland' 'wayland-protocols' 'xcb-util-keysyms' 'xorgproto' 'zlib' 'zstd'
 )
 options=('!lto' '!debug')
-source=("mesa-${_commit}.tar.gz::https://gitlab.freedesktop.org/mesa/mesa/-/archive/${_commit}/mesa-${_commit}.tar.gz")
-sha256sums=('SKIP')
+source=(
+  "mesa-${_commit}.tar.gz::https://gitlab.freedesktop.org/mesa/mesa/-/archive/${_commit}/mesa-${_commit}.tar.gz"
+  "0001-freedreno-forbid-sysmem-for-ms-rtt.patch"
+  "0002-freedreno-a6xx-use-sysmem-preamble-in-sysmem-prep.patch"
+)
+sha256sums=(
+  'SKIP'
+  'df09047292b30fe7da4d5ea5bc0b1f64733550ac888c5a32a7d452bd3b43629c'
+  'c021864fde1fc5f7b5ba6d687dd7e731bc8579d5dfdffcb24f4e641349c20ce8'
+)
 
 prepare() {
   ln -sfn "mesa-${_commit}" "$srcdir/mesa"
+  cd "$srcdir/mesa"
+  patch -Np1 -i "$srcdir/0001-freedreno-forbid-sysmem-for-ms-rtt.patch"
+  patch -Np1 -i "$srcdir/0002-freedreno-a6xx-use-sysmem-preamble-in-sysmem-prep.patch"
 }
 
 build() {

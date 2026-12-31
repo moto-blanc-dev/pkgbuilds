@@ -1,0 +1,24 @@
+From: Antigravity <antigravity@local>
+Subject: [PATCH 2/2] freedreno/a6xx: use sysmem preemption preamble in fd6_emit_sysmem_prep
+
+fd6_context_create() builds both fd6_ctx->sysmem_preamble (gmem=false) and
+fd6_ctx->gmem_preamble (gmem=true), but fd6_emit_sysmem_prep() mistakenly
+passed gmem=true to emit_preamble(), leaving sysmem_preamble unused.
+
+When GPU preemption occurs during a sysmem render pass on A7xx/A8xx,
+re-executing gmem_preamble overwrites RB_BUFFER_CNTL (clearing rt*_sysmem /
+z_sysmem / s_sysmem) and RB_CCU_CACHE_CNTL to GMEM configuration mid-pass.
+
+Pass false to emit_preamble() in fd6_emit_sysmem_prep().
+
+--- a/src/gallium/drivers/freedreno/a6xx/fd6_gmem.cc
++++ b/src/gallium/drivers/freedreno/a6xx/fd6_gmem.cc
+@@ -2383,7 +2383,7 @@ fd6_emit_sysmem_prep(struct fd_batch *batch) assert_dt
+    emit_lrz_clears<CHIP>(batch);
+ 
+    fd6_emit_restore<CHIP>(cs, batch);
+-   emit_preamble(batch->ctx, cs, true);
++   emit_preamble(batch->ctx, cs, false);
+    fd6_event_write<CHIP>(batch->ctx, cs, FD_LRZ_FLUSH);
+ 
+    if (batch->prologue) {

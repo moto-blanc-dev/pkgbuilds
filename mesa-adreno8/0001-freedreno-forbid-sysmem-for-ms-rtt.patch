@@ -1,0 +1,75 @@
+From: Antigravity <antigravity@local>
+Subject: [PATCH 1/2] freedreno: forbid sysmem rendering for MS-RTT batches
+
+When GL_EXT_multisampled_render_to_texture (MS-RTT) is used, the surface
+sample count (psurf->nr_samples) exceeds the underlying texture's sample
+count (psurf->texture->nr_samples, typically 0/1). Sysmem rendering cannot
+perform an implicit MSAA resolve, and programming RB_DEST_MSAA_CNTL with
+pfb->samples while RB_MRT points to the 1-sample texture BO causes the GPU
+to write 2x-4x past the BO allocation, triggering CCU SMMU write faults
+and Adreno A8xx GPU hangs.
+
+Fix both fd_autotune_use_bypass() (return false directly for MS-RTT rather
+than delegating to fallback_use_bypass(), and also check zsbuf) and
+fd_gmem_render_tiles() (never force sysmem via FD_MESA_DEBUG=sysmem or
+autotune when MS-RTT is active).
+
+--- a/src/gallium/drivers/freedreno/freedreno_autotune.c
++++ b/src/gallium/drivers/freedreno/freedreno_autotune.c
+@@ -174,7 +174,11 @@ fd_autotune_use_bypass(struct fd_autotune *at, struct fd_batch *batch)
+        * from
+        */
+       if (pfb->cbufs[i].texture && pfb->cbufs[i].nr_samples)
+-         return fallback_use_bypass(batch);
++         return false;
++   }
++   if (pfb->zsbuf.texture && pfb->zsbuf.nr_samples &&
++       pfb->zsbuf.nr_samples != pfb->zsbuf.texture->nr_samples) {
++      return false;
+    }
+ 
+    struct fd_batch_history *history = get_history(at, batch);
+--- a/src/gallium/drivers/freedreno/freedreno_gmem.c
++++ b/src/gallium/drivers/freedreno/freedreno_gmem.c
+@@ -742,6 +742,20 @@ flush_ring(struct fd_batch *batch, struct fd_ringbuffer *ring,
+    }
+ }
+ 
++static bool
++batch_uses_ms_rtt(const struct pipe_framebuffer_state *pfb)
++{
++   for (unsigned i = 0; i < pfb->nr_cbufs; i++) {
++      if (pfb->cbufs[i].texture && pfb->cbufs[i].nr_samples &&
++          pfb->cbufs[i].nr_samples != pfb->cbufs[i].texture->nr_samples)
++         return true;
++   }
++   if (pfb->zsbuf.texture && pfb->zsbuf.nr_samples &&
++       pfb->zsbuf.nr_samples != pfb->zsbuf.texture->nr_samples)
++      return true;
++   return false;
++}
++
+ void
+ fd_gmem_render_tiles(struct fd_batch *batch)
+ {
+@@ -767,8 +781,10 @@ fd_gmem_render_tiles(struct fd_batch *batch)
+       trace_framebuffer_state(&batch->trace, batch->gmem, pfb);
+    }
+ 
++   bool ms_rtt = batch_uses_ms_rtt(pfb);
++
+    if (ctx->emit_sysmem_prep && !sysmem) {
+-      if (fd_autotune_use_bypass(&ctx->autotune, batch) && !FD_DBG(GMEM)) {
++      if (!ms_rtt && fd_autotune_use_bypass(&ctx->autotune, batch) && !FD_DBG(GMEM)) {
+          sysmem = true;
+       }
+ 
+@@ -778,7 +794,7 @@ fd_gmem_render_tiles(struct fd_batch *batch)
+       }
+    }
+ 
+-   if (FD_DBG(SYSMEM))
++   if (FD_DBG(SYSMEM) && !ms_rtt)
+       sysmem = true;
+ 
+    /* Layered rendering always needs bypass. */
