@@ -1,0 +1,20 @@
+# Maintainer: moto-blanc-dev <hcgstd@proton.me>
+pkgname=robot-shell-images
+pkgver=1.0.0
+pkgrel=1
+pkgdesc='Manage and stage Robot Shell Android image updates for the next Linux boot'
+arch=('any')
+url='https://github.com/moto-blanc-dev/robot-shell-images'
+license=('GPL-3.0-or-later')
+depends=('python>=3.14' 'coreutils>=9.5' 'curl' 'systemd' 'waydroid' 'lxc' 'robot-shell-bridge')
+makedepends=('git')
+source=("$pkgname::git+$url.git#tag=v$pkgver")
+sha256sums=('e79b2fcefd3cb57e67399ea17e7226bd27a201187eeb15be1f73988a9e74e986')
+
+check() {
+  make -C "$srcdir/$pkgname" check
+}
+
+package() {
+  make -C "$srcdir/$pkgname" DESTDIR="$pkgdir" install
+}

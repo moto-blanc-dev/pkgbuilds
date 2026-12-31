@@ -33,6 +33,7 @@ else
     modemmanager-qmap
     libfprint-moto-blanc
     robot-shell
+    robot-shell-images
     moto-blanc-installer
     mesa-adreno8
     linux-moto-blanc
