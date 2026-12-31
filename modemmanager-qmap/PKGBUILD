@@ -1,7 +1,7 @@
 # Maintainer: moto-blanc-dev <hcgstd@proton.me>
 pkgname=modemmanager-qmap
 pkgver=1.24.2
-pkgrel=1
+pkgrel=2
 pkgdesc='Mobile broadband modem management service (with upstream MR !1442 QMAP netlink UAF fix and DSDS primary slot fix)'
 arch=('aarch64')
 url='https://www.freedesktop.org/wiki/Software/ModemManager/'
@@ -39,6 +39,12 @@ prepare() {
   cd "ModemManager-${pkgver}"
   patch -Np1 -i "${srcdir}/0001-netlink-fix-use-after-free.patch"
   patch -Np1 -i "${srcdir}/0002-shared-qmi-dsds-primary-active-slot.patch"
+  # Avoid pkgconf prepending PKG_CONFIG_SYSROOT_DIR to target install paths when cross-compiling
+  sed -i \
+    -e "s|^dbus_interfaces_dir = .*|dbus_interfaces_dir = mm_prefix / mm_datadir / 'dbus-1/interfaces'|" \
+    -e "s|^dbus_system_bus_services_dir = .*|dbus_system_bus_services_dir = mm_prefix / mm_datadir / 'dbus-1/system-services'|" \
+    -e "s|^  polkit_gobject_policydir = .*|  polkit_gobject_policydir = mm_prefix / mm_datadir / 'polkit-1/actions'|" \
+    meson.build
 }
 
 build() {

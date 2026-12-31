@@ -11,7 +11,7 @@ Unified PKGBUILD repository for **Motorola Razr Fold (`blanc` / SM8845)** Arch L
 | `android-apns-conf` | `2026.12-1` | Generic (`any`) | Global Android/LineageOS APN database |
 | `81voltd` | `1.2.0-1` | Upstream | Qualcomm QRTR VoLTE/VoNR IMS daemon |
 | `hexagonrpc-moto-blanc` | `0.5.0-1` | Patched upstream | Hexagon FastRPC daemon + RW staged persist sensor patch |
-| `modemmanager-qmap` | `1.24.2-1` | Generic suffix | ModemManager + upstream MR !1442 QMAP netlink UAF fix |
+| `modemmanager-qmap` | `1.24.2-2` | Generic suffix | ModemManager + upstream MR !1442 QMAP netlink UAF fix + DSDS primary active slot fix |
 | `libfprint-moto-blanc` | `1.94.100-1` | Patched upstream | `libfprint` + `libgoodix-qtee` Goodix Milan-F driver + udev misc patch |
 | `mesa-adreno8` (+ `vulkan-freedreno-adreno8`, `vulkan-mesa-implicit-layers-adreno8`) | `1:27.0.0-1` | Generic suffix | Mesa 27.0 preview with Adreno Gen8 / 829 (Freedreno + Turnip) |
 | `robot-shell` (+ `-wm`, `-bridge`, `-dm`) | `1.0.0-1` | Self-developed | Robot Shell Wayland host + Linux bridge + greetd DM (LineageOS images hosted on Cloudflare R2) |
