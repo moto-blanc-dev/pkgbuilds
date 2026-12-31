@@ -72,7 +72,6 @@ CHOST="aarch64-unknown-linux-gnu"
 CFLAGS="-march=armv8-a -O2 -pipe -fno-plt -fexceptions -Wp,-D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security -fstack-clash-protection"
 CXXFLAGS="\$CFLAGS -Wp,-D_GLIBCXX_ASSERTIONS"
 LDFLAGS="-Wl,-O1,--sort-common,--as-needed,-z,relro,-z,now"
-PACKAGER="moto-blanc-dev <hcgstd@proton.me>"
 COMPRESSZST=(zstd -c -T0 --fast=3 -)
 OPTIONS=(!strip !debug !lto docs !libtool !staticlibs emptydirs zipman purge)
 MK
