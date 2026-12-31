@@ -2,7 +2,7 @@
 pkgname=modemmanager-qmap
 pkgver=1.24.2
 pkgrel=1
-pkgdesc='Mobile broadband modem management service (with upstream MR !1442 netlink UAF fix for QMAP)'
+pkgdesc='Mobile broadband modem management service (with upstream MR !1442 QMAP netlink UAF fix and DSDS primary slot fix)'
 arch=('aarch64')
 url='https://www.freedesktop.org/wiki/Software/ModemManager/'
 license=('GPL-2.0-or-later')
@@ -27,12 +27,18 @@ replaces=('modemmanager-blanc' 'modemmanager-fix')
 source=(
   "https://gitlab.freedesktop.org/mobile-broadband/ModemManager/-/archive/${pkgver}/ModemManager-${pkgver}.tar.bz2"
   '0001-netlink-fix-use-after-free.patch'
+  '0002-shared-qmi-dsds-primary-active-slot.patch'
 )
-sha256sums=('SKIP' 'SKIP')
+sha256sums=(
+  'SKIP'
+  '788942b72790b477ab9de9c9939b905f9d52b51ae62a7550b9a237da4924fed3'
+  '1054a479b975ae5f6489deddda644cdc4698d722ce1c688f85699ea6543271d7'
+)
 
 prepare() {
   cd "ModemManager-${pkgver}"
   patch -Np1 -i "${srcdir}/0001-netlink-fix-use-after-free.patch"
+  patch -Np1 -i "${srcdir}/0002-shared-qmi-dsds-primary-active-slot.patch"
 }
 
 build() {

@@ -16,6 +16,8 @@ optdepends=(
 )
 makedepends=('bc' 'clang' 'lld' 'llvm' 'rust' 'rust-bindgen' 'python' 'git')
 provides=('linux' 'WIREGUARD-MODULE' 'KSMBD-MODULE')
+conflicts=('linux-blanc')
+replaces=('linux-blanc')
 source=("linux-moto-blanc::git+https://github.com/moto-blanc-dev/linux-moto-blanc.git#tag=v${pkgver}-moto-blanc")
 sha256sums=('SKIP')
 

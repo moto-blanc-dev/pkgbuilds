@@ -1,0 +1,117 @@
+--- a/src/mm-shared-qmi.c
++++ b/src/mm-shared-qmi.c
+@@ -3299,6 +3299,47 @@
+         g_object_unref (sim);
+ }
+ 
++static guint
++find_primary_active_slot (GArray *physical_slots,
++                          guint  *out_slot_number,
++                          guint  *out_logical_id)
++{
++    guint    i;
++    guint    active_count = 0;
++    guint    best_slot = 0;
++    guint    best_logical = G_MAXUINT;
++    gboolean best_has_card = FALSE;
++
++    for (i = 0; i < physical_slots->len; i++) {
++        QmiPhysicalSlotStatusSlot *slot_status;
++        gboolean                   has_card;
++
++        slot_status = &g_array_index (physical_slots, QmiPhysicalSlotStatusSlot, i);
++        if (slot_status->physical_slot_status != QMI_UIM_SLOT_STATE_ACTIVE)
++            continue;
++
++        active_count++;
++        has_card = (slot_status->physical_card_status == QMI_UIM_PHYSICAL_CARD_STATE_PRESENT &&
++                    slot_status->iccid && slot_status->iccid->len > 0);
++
++        /* Prefer an active slot with a card present, and among candidates prefer
++         * the lowest logical_slot (logical slot 1 matches PRIMARY_GW_PROVISIONING). */
++        if (!best_slot ||
++            (has_card && !best_has_card) ||
++            (has_card == best_has_card && slot_status->logical_slot < best_logical)) {
++            best_slot = i + 1;
++            best_logical = slot_status->logical_slot;
++            best_has_card = has_card;
++        }
++    }
++
++    if (out_slot_number)
++        *out_slot_number = best_slot;
++    if (out_logical_id)
++        *out_logical_id = best_slot ? best_logical : 0;
++    return active_count;
++}
++
+ gboolean
+ mm_shared_qmi_load_sim_slots_finish (MMIfaceModem  *self,
+                                      GAsyncResult  *res,
+@@ -3334,6 +3375,7 @@
+     GArray              *ext_information = NULL;
+     GArray              *slot_eids = NULL;
+     guint                i;
++    guint                active_count;
+ 
+     self = g_task_get_source_object (task);
+     ctx  = g_task_get_task_data (task);
+@@ -3374,6 +3416,13 @@
+     }
+ 
+     ctx->sim_slots = g_ptr_array_new_full (physical_slots->len, (GDestroyNotify) sim_slot_free);
++    active_count = find_primary_active_slot (physical_slots,
++                                             &ctx->active_slot_number,
++                                             &ctx->active_logical_id);
++    if (active_count > 1)
++        mm_obj_dbg (self,
++                    "DSDS modem reported %u active physical slots; selecting physical slot %u (logical slot %u) as primary",
++                    active_count, ctx->active_slot_number, ctx->active_logical_id);
+ 
+     for (i = 0; i < physical_slots->len; i++) {
+         QmiPhysicalSlotStatusSlot      *slot_status;
+@@ -3385,13 +3434,9 @@
+         g_autoptr(GError)               inner_error = NULL;
+         gboolean                        sim_active = FALSE;
+ 
+-        /* Store active slot info */
+         slot_status = &g_array_index (physical_slots, QmiPhysicalSlotStatusSlot, i);
+-        if (slot_status->physical_slot_status == QMI_UIM_SLOT_STATE_ACTIVE) {
++        if ((i + 1) == ctx->active_slot_number)
+             sim_active = TRUE;
+-            ctx->active_logical_id = slot_status->logical_slot;
+-            ctx->active_slot_number = i + 1;
+-        }
+ 
+         if (!slot_status->iccid->len) {
+             mm_obj_dbg (self, "not creating SIM object: no SIM in slot %u", i + 1);
+@@ -3521,9 +3566,8 @@
+     MMIfaceModem      *self;
+     g_autoptr(GError)  error = NULL;
+     GArray            *physical_slots = NULL;
+-    guint              i;
+     guint              active_logical_id = 0;
+-    guint              active_slot_number;
++    guint              active_slot_number = 0;
+     guint              slot_number;
+ 
+     self = g_task_get_source_object (task);
+@@ -3544,17 +3588,7 @@
+         return;
+     }
+ 
+-    for (i = 0; i < physical_slots->len; i++) {
+-        QmiPhysicalSlotStatusSlot *slot_status;
+-
+-        /* We look for the currently ACTIVE SIM card only! */
+-        slot_status = &g_array_index (physical_slots, QmiPhysicalSlotStatusSlot, i);
+-        if (slot_status->physical_slot_status != QMI_UIM_SLOT_STATE_ACTIVE)
+-            continue;
+-
+-        active_logical_id = slot_status->logical_slot;
+-        active_slot_number = i + 1;
+-    }
++    find_primary_active_slot (physical_slots, &active_slot_number, &active_logical_id);
+ 
+     if (!active_logical_id) {
+         g_task_return_new_error (task, MM_CORE_ERROR, MM_CORE_ERROR_FAILED,
