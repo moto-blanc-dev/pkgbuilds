@@ -15,8 +15,8 @@ Unified PKGBUILD repository for **Motorola Razr Fold (`blanc` / SM8845)** Arch L
 | `libfprint-moto-blanc` | `1.94.100-8` | Patched upstream | Goodix Milan-F driver with `libgoodix-qtee` v1.0.1, boot calibration and fingerprint wake recovery |
 | `mesa-adreno8` (+ `vulkan-freedreno-adreno8`, `vulkan-mesa-implicit-layers-adreno8`) | `1:27.0.0-1` | Generic suffix | Mesa 27.0 preview with Adreno Gen8 / 829 (Freedreno + Turnip) |
 | `robot-shell` (+ `-wm`, `-bridge`, `-dm`) | `1.0.0-1` | Self-developed | Robot Shell Wayland host + Linux bridge + greetd DM (LineageOS images hosted on Cloudflare R2) |
-| [`robot-shell-images`](https://github.com/moto-blanc-dev/robot-shell-images) | `1.0.0-1` | Self-developed (`any`) | `robot-images` CLI for verified LineageOS updates and rollback on the next Linux boot |
-| `moto-blanc-installer` | `1.0.0-1` | Self-developed | Touch-first Qt6/QML Material 3 live system installer |
+| [`robot-shell-images`](https://github.com/moto-blanc-dev/robot-shell-images) | `1.0.1-1` | Self-developed (`any`) | `robot-images` CLI for verified LineageOS updates and rollback on the next Linux boot |
+| `moto-blanc-installer` | `1.0.1-1` | Self-developed | Touch-first Qt6/QML Material 3 live system installer |
 
 Unmodified Qualcomm base daemons (`qrtr`, `rmtfs`, `tqftpserv`, `qmic`, `qbootctl`) and `steam` are consumed directly from `[renegade-project]` without duplication.
 

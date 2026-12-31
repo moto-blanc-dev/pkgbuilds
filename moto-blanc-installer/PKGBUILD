@@ -1,6 +1,6 @@
 # Maintainer: moto-blanc-dev <hcgstd@proton.me>
 pkgname=moto-blanc-installer
-pkgver=1.0.0
+pkgver=1.0.1
 pkgrel=1
 pkgdesc='Touch-first Qt6/QML Material 3 live system installer for Motorola Razr Fold (blanc)'
 arch=('aarch64')
@@ -22,7 +22,7 @@ depends=(
 )
 makedepends=('cmake' 'ninja' 'git')
 source=("moto-blanc-installer::git+https://github.com/moto-blanc-dev/moto-blanc-installer.git#tag=v${pkgver}")
-sha256sums=('SKIP')
+sha256sums=('31e9ba4fc5e2a404610d8fa85b57141f5fe388d8d746bd60d0215efbd203ed78')
 
 build() {
   local cmake_opts=(
