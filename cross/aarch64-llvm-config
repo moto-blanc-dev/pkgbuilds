@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+SYSROOT="${BLANC_CROSS_SYSROOT:?BLANC_CROSS_SYSROOT must be set}"
+# Query host llvm-config for flags/components, rewriting paths to target aarch64 sysroot
+# Detect target LLVM version from sysroot libLLVM.so.*
+LLVM_VER="$(ls "${SYSROOT}"/usr/lib/libLLVM.so.* 2>/dev/null | sed -n 's/.*libLLVM\.so\.\([0-9.]*\).*/\1/p' | head -n1 || true)"
+case "${1:-}" in
+  --version)
+    if [[ -n "${LLVM_VER}" ]]; then echo "${LLVM_VER}.0"; else /usr/bin/llvm-config --version; fi
+    exit 0
+    ;;
+  --prefix) echo "${SYSROOT}/usr"; exit 0 ;;
+  --includedir) echo "${SYSROOT}/usr/include"; exit 0 ;;
+  --libdir) echo "${SYSROOT}/usr/lib"; exit 0 ;;
+  --has-rtti) echo "YES"; exit 0 ;;
+  --shared-mode) echo "shared"; exit 0 ;;
+  --cppflags)
+    echo "-I${SYSROOT}/usr/include -D_GNU_SOURCE -D__STDC_CONSTANT_MACROS -D__STDC_FORMAT_MACROS -D__STDC_LIMIT_MACROS"
+    exit 0
+    ;;
+  --cflags)
+    echo "-I${SYSROOT}/usr/include -D_GNU_SOURCE -D__STDC_CONSTANT_MACROS -D__STDC_FORMAT_MACROS -D__STDC_LIMIT_MACROS"
+    exit 0
+    ;;
+  --cxxflags)
+    echo "-I${SYSROOT}/usr/include -std=c++17 -D_GNU_SOURCE -D__STDC_CONSTANT_MACROS -D__STDC_FORMAT_MACROS -D__STDC_LIMIT_MACROS"
+    exit 0
+    ;;
+  --ldflags)
+    echo "-L${SYSROOT}/usr/lib"
+    exit 0
+    ;;
+  --libs)
+    if [[ -n "${LLVM_VER}" ]]; then echo "-lLLVM"; else echo "-lLLVM"; fi
+    exit 0
+    ;;
+  --system-libs)
+    echo "-lrt -ldl -lm -lz -lzstd"
+    exit 0
+    ;;
+  --targets-built)
+    echo "AArch64 AMDGPU ARM BPF X86"
+    exit 0
+    ;;
+  *)
+    /usr/bin/llvm-config "$@" | sed "s|/usr/include|${SYSROOT}/usr/include|g; s|/usr/lib|${SYSROOT}/usr/lib|g"
+    ;;
+esac

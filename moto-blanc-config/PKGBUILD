@@ -1,0 +1,69 @@
+# Maintainer: moto-blanc-dev <hcgstd@proton.me>
+pkgbase=moto-blanc-config
+pkgname=(
+  moto-blanc-config
+  alsa-ucm-conf-moto-blanc
+  moto-blanc-fold-switch
+)
+pkgver=1.0.0
+pkgrel=1
+arch=('any')
+url='https://github.com/moto-blanc-dev/moto-blanc-config'
+license=('GPL-3.0-or-later')
+makedepends=('git')
+source=("moto-blanc-config::git+https://github.com/moto-blanc-dev/moto-blanc-config.git#tag=v${pkgver}")
+sha256sums=('SKIP')
+
+package_moto-blanc-config() {
+  pkgdesc='Non-conflicting hardware configs, firmware/modem/sensor/sleep/ESP scripts, and systemd units for Motorola Razr Fold (blanc)'
+  depends=(
+    'bash'
+    'python'
+    'python-gobject'
+    'systemd'
+    'networkmanager'
+    'bluez-utils'
+    'chrony'
+    'dosfstools'
+    'e2fsprogs'
+    'pipewire'
+    'wireplumber'
+    'qrtr'
+    'rmtfs'
+    'tqftpserv'
+    'qbootctl'
+    'hexagonrpc'
+    'modemmanager'
+    '81voltd'
+    'android-apns-conf'
+    'alsa-ucm-conf-moto-blanc'
+  )
+  backup=(
+    'etc/blanc-fold.conf'
+    'etc/blanc-sleep.conf'
+    'etc/kernel/cmdline'
+    'etc/kernel/uki.conf'
+    'etc/mkinitcpio.conf.d/10-blanc.conf'
+    'etc/mkinitcpio.d/linux-moto-blanc.preset'
+  )
+
+  make -C "$srcdir/moto-blanc-config" DESTDIR="$pkgdir" install-config
+}
+
+package_alsa-ucm-conf-moto-blanc() {
+  pkgdesc='ALSA Use Case Manager (UCM2) AudioReach profiles for Motorola Razr Fold (blanc / SM8845)'
+  depends=('alsa-ucm-conf')
+
+  make -C "$srcdir/moto-blanc-config" DESTDIR="$pkgdir" install-ucm
+}
+
+package_moto-blanc-fold-switch() {
+  pkgdesc='Automatic inner/outer foldable display switcher for KDE Plasma and GNOME on Motorola Razr Fold (blanc)'
+  depends=('python' 'python-gobject' 'moto-blanc-config')
+  optdepends=(
+    'libkscreen: KDE Plasma output switching (kscreen-doctor)'
+    'mutter: GNOME Mutter DisplayConfig D-Bus output switching'
+  )
+
+  make -C "$srcdir/moto-blanc-config" DESTDIR="$pkgdir" install-fold-switch
+}

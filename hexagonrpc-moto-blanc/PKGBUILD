@@ -1,0 +1,44 @@
+# Maintainer: moto-blanc-dev <hcgstd@proton.me>
+pkgname=hexagonrpc-moto-blanc
+pkgver=0.5.0
+pkgrel=1
+pkgdesc='Qualcomm Hexagon FastRPC userspace library and reverse tunnel daemon (with RW staged persist sensor support)'
+arch=('aarch64')
+url='https://github.com/linux-msm/hexagonrpc'
+license=('GPL-3.0-or-later')
+depends=('glibc')
+makedepends=('git' 'meson' 'ninja')
+provides=("hexagonrpc=${pkgver}" "hexagonrpcd=${pkgver}")
+conflicts=('hexagonrpc' 'hexagonrpc-git')
+replaces=('hexagonrpc-git')
+source=(
+  'git+https://github.com/linux-msm/hexagonrpc.git#commit=3702396f3ef64a9e56af3aabc4d926f7007dd7ea'
+  '0001-blanc-sensors-rw-staged-persist.patch'
+)
+sha256sums=(
+  'SKIP'
+  '768bcb5cd090f686306397f7a9fa3265456ee45f4b9f9eadde6bb0230574bb15'
+)
+
+prepare() {
+  cd hexagonrpc
+  patch -Np1 -i "${srcdir}/0001-blanc-sensors-rw-staged-persist.patch"
+}
+
+build() {
+  local extra_opts=()
+  [[ -n "${BLANC_MESON_CROSS:-}" ]] && extra_opts+=(--cross-file "${BLANC_MESON_CROSS}")
+  rm -rf build
+  meson setup hexagonrpc build \
+    --prefix=/usr \
+    --libdir=lib \
+    --libexecdir=lib \
+    --sbindir=bin \
+    --buildtype=release \
+    "${extra_opts[@]}"
+  meson compile -C build
+}
+
+package() {
+  meson install -C build --destdir="${pkgdir}"
+}

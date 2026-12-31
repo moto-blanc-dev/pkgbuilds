@@ -1,0 +1,83 @@
+# Maintainer: moto-blanc-dev <hcgstd@proton.me>
+pkgname=libfprint-moto-blanc
+pkgver=1.94.100
+pkgrel=1
+pkgdesc='Library for fingerprint readers (with Motorola Razr Fold Goodix QTEE Milan-F driver)'
+url='https://fprint.freedesktop.org/'
+arch=('aarch64')
+license=('LGPL-2.1-or-later')
+depends=(
+  'glib2'
+  'glibc'
+  'libgcc'
+  'libgudev'
+  'libgusb'
+  'openssl'
+  'pixman'
+)
+makedepends=('git' 'glib2-devel' 'meson' 'ninja' 'systemd')
+optdepends=('fprintd: D-Bus service for fingerprint authentication')
+provides=("libfprint=${pkgver}" 'libfprint-2.so')
+conflicts=('libfprint' 'libfprint-blanc')
+replaces=('libfprint-blanc')
+groups=('fprint')
+options=('!lto' '!debug')
+source=(
+  "libfprint-${pkgver}.tar.gz::https://gitlab.freedesktop.org/libfprint/libfprint/-/archive/v${pkgver}/libfprint-v${pkgver}.tar.gz"
+  'libgoodix-qtee::git+https://github.com/moto-blanc-dev/libgoodix-qtee.git#tag=v1.0.0'
+  '0001-udev-misc-device-support.patch'
+  '0002-cross-compile-skip-host-generators.patch'
+)
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+prepare() {
+  cd "${srcdir}/libfprint-v${pkgver}"
+  patch -Np1 -i "${srcdir}/0001-udev-misc-device-support.patch"
+  patch -Np1 -i "${srcdir}/0002-cross-compile-skip-host-generators.patch"
+  install -Dm644 "${srcdir}/libgoodix-qtee/libfprint-driver/goodixqtee.c" \
+    "libfprint/drivers/goodixqtee.c"
+}
+
+build() {
+  local cc_bin="gcc"
+  local ar_bin="ar"
+  local cflags="-O2 -g"
+  local ldflags=""
+  local meson_options=(
+    -D drivers=default
+    -D goodix_qtee_dir="${srcdir}/libgoodix-qtee/libgoodix_qtee"
+    -D doc=false
+    -D installed-tests=false
+    -D introspection=false
+    -D werror=false
+  )
+
+  if [[ -n "${BLANC_CROSS_SYSROOT:-}" ]]; then
+    cc_bin="aarch64-linux-gnu-gcc"
+    ar_bin="aarch64-linux-gnu-ar"
+    cflags="--sysroot=${BLANC_CROSS_SYSROOT} -I${BLANC_CROSS_SYSROOT}/usr/include -O2"
+    ldflags="--sysroot=${BLANC_CROSS_SYSROOT} -L${BLANC_CROSS_SYSROOT}/usr/lib -Wl,-rpath-link,${BLANC_CROSS_SYSROOT}/usr/lib"
+  fi
+  [[ -n "${BLANC_MESON_CROSS:-}" ]] && meson_options+=(--cross-file "${BLANC_MESON_CROSS}")
+
+  make -C "${srcdir}/libgoodix-qtee/libgoodix_qtee" clean
+  make -C "${srcdir}/libgoodix-qtee/libgoodix_qtee" \
+    CC="${cc_bin}" AR="${ar_bin}" CFLAGS="${cflags}" LDFLAGS="${ldflags}" libgoodix_qtee.a
+
+  rm -rf "${srcdir}/build"
+  meson setup "${srcdir}/libfprint-v${pkgver}" "${srcdir}/build" \
+    --prefix=/usr \
+    --libdir=lib \
+    --libexecdir=lib \
+    --sbindir=bin \
+    --sysconfdir=/etc \
+    --buildtype=release \
+    "${meson_options[@]}"
+  meson compile -C "${srcdir}/build"
+}
+
+package() {
+  meson install -C "${srcdir}/build" --destdir "${pkgdir}"
+  install -Dm644 "${srcdir}/libgoodix-qtee/systemd/10-blanc.conf" \
+    "${pkgdir}/usr/lib/systemd/system/fprintd.service.d/10-blanc.conf"
+}

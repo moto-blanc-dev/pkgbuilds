@@ -1,0 +1,41 @@
+# Maintainer: moto-blanc-dev <hcgstd@proton.me>
+pkgname=moto-blanc-installer
+pkgver=1.0.0
+pkgrel=1
+pkgdesc='Touch-first Qt6/QML Material 3 live system installer for Motorola Razr Fold (blanc)'
+arch=('aarch64')
+url='https://github.com/moto-blanc-dev/moto-blanc-installer'
+license=('GPL-3.0-or-later')
+depends=(
+  'qt6-base'
+  'qt6-declarative'
+  'qt6-wayland'
+  'qt6-svg'
+  'networkmanager'
+  'arch-install-scripts'
+  'curl'
+  'e2fsprogs'
+  'dosfstools'
+  'python'
+  'robot-shell-wm'
+  'moto-blanc-config'
+)
+makedepends=('cmake' 'ninja' 'git')
+source=("moto-blanc-installer::git+https://github.com/moto-blanc-dev/moto-blanc-installer.git#tag=v${pkgver}")
+sha256sums=('SKIP')
+
+build() {
+  local cmake_opts=(
+    -DCMAKE_INSTALL_PREFIX=/usr
+    -DCMAKE_BUILD_TYPE=Release
+  )
+  [[ -n "${BLANC_CMAKE_TOOLCHAIN:-}" ]] && cmake_opts+=(-DCMAKE_TOOLCHAIN_FILE="${BLANC_CMAKE_TOOLCHAIN}")
+
+  rm -rf build
+  cmake -B build -S moto-blanc-installer -G Ninja "${cmake_opts[@]}"
+  cmake --build build -j"$(nproc)"
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+}

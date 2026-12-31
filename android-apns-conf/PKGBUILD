@@ -1,0 +1,27 @@
+# Maintainer: moto-blanc-dev <hcgstd@proton.me>
+pkgname=android-apns-conf
+pkgver=2026.12
+pkgrel=1
+pkgdesc='Global Android/LineageOS APN database (apns-conf.xml, 220+ countries, 6900+ carriers/MVNOs)'
+arch=('any')
+url='https://github.com/LineageOS/android_vendor_apn'
+license=('Apache-2.0')
+makedepends=('git' 'python' 'python-yaml' 'libxml2')
+source=('git+https://github.com/LineageOS/android_vendor_apn.git#branch=main')
+sha256sums=('SKIP')
+
+build() {
+  cd android_vendor_apn
+  python3 make-apns.py \
+    --source upstream/apns-conf.xml \
+    --config merge-apns-conf.yaml \
+    --schema apns-conf.xsd \
+    --xmllint "$(command -v xmllint)" \
+    *.xml > "${srcdir}/apns-conf.xml"
+}
+
+package() {
+  install -Dm644 "${srcdir}/apns-conf.xml" "${pkgdir}/usr/share/blanc/apns-conf.xml"
+  install -Dm644 "${srcdir}/android_vendor_apn/LICENSES/Apache-2.0.txt" \
+    "${pkgdir}/usr/share/licenses/${pkgname}/Apache-2.0.txt" 2>/dev/null || true
+}

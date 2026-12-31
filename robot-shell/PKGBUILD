@@ -1,0 +1,148 @@
+# Maintainer: moto-blanc-dev <hcgstd@proton.me>
+pkgbase=robot-shell
+pkgname=(
+  robot-shell-wm
+  robot-shell-bridge
+  robot-shell-dm
+  robot-shell
+)
+pkgver=1.0.0
+pkgrel=1
+arch=('aarch64')
+url='https://github.com/moto-blanc-dev/robot-shell'
+license=('Apache-2.0' 'GPL-2.0-or-later' 'MIT')
+options=('!debug' '!strip')
+makedepends=(
+  'git' 'meson' 'ninja' 'gcc' 'pkgconf' 'wayland-protocols' 'wlroots0.20'
+  'libinput' 'libxkbcommon' 'libdrm' 'libglvnd' 'libpng' 'libxcb' 'xcb-util-wm'
+  'pixman' 'json-c' 'seatd' 'systemd-libs' 'gstreamer' 'gst-plugins-base-libs'
+  'glib2' 'pam' 'boost' 'fcitx5' 'libime'
+)
+source=("robot-shell::git+https://github.com/moto-blanc-dev/robot-shell.git#tag=v${pkgver}")
+sha256sums=('SKIP')
+
+build() {
+  local extra_opts=()
+  [[ -n "${BLANC_MESON_CROSS:-}" ]] && extra_opts+=(--cross-file "${BLANC_MESON_CROSS}")
+
+  rm -rf "$srcdir/build-wm" "$srcdir/build-compositor" "$srcdir/build-bridge"
+
+  meson setup "$srcdir/build-wm" "$srcdir/robot-shell/native/robot-wm" \
+    --prefix=/usr --buildtype=release -Dwerror=true "${extra_opts[@]}"
+  ninja -C "$srcdir/build-wm"
+
+  meson setup "$srcdir/build-compositor" "$srcdir/robot-shell/native/robot-linux-compositor" \
+    --prefix=/usr --buildtype=release -Dwerror=true "${extra_opts[@]}"
+  ninja -C "$srcdir/build-compositor"
+
+  meson setup "$srcdir/build-bridge" "$srcdir/robot-shell/bridge" \
+    --prefix=/usr --sysconfdir=/etc --buildtype=release -Dwerror=true "${extra_opts[@]}"
+  ninja -C "$srcdir/build-bridge"
+}
+
+package_robot-shell-wm() {
+  pkgdesc='Robot Shell 120Hz foldable Wayland hardware host (robot-wm) and headless Linux app compositor (wlroots 0.20)'
+  depends=(
+    'wlroots0.20' 'wayland' 'xorg-xwayland' 'libinput' 'libxkbcommon' 'libdrm'
+    'libglvnd' 'libpng' 'libxcb' 'xcb-util-wm' 'pixman' 'json-c' 'seatd' 'systemd-libs'
+  )
+  optdepends=('grim: Wayland screenshot capture')
+  backup=('etc/systemd/logind.conf.d/90-robot-shell-keys.conf')
+  install='robot-shell-wm.install'
+
+  local rs="$srcdir/robot-shell"
+  install -Dm755 "$srcdir/build-wm/robot-wm" "$pkgdir/usr/bin/robot-wm"
+  install -Dm755 "$srcdir/build-wm/blanc-splash" "$pkgdir/usr/bin/blanc-splash"
+  install -Dm755 "$srcdir/build-compositor/robot-linux-compositor" "$pkgdir/usr/bin/robot-linux-compositor"
+  install -Dm644 "$rs/packaging/systemd/blanc-splash.service" \
+    "$pkgdir/usr/lib/systemd/system/blanc-splash.service"
+  install -Dm644 "$rs/packaging/wayland-sessions/robot-shell.desktop" \
+    "$pkgdir/usr/share/wayland-sessions/robot-shell.desktop"
+  install -Dm644 "$rs/packaging/etc/systemd/logind.conf.d/90-robot-shell-keys.conf" \
+    "$pkgdir/etc/systemd/logind.conf.d/90-robot-shell-keys.conf"
+  install -Dm644 "$rs/packaging/udev/98-robot-shell-backlight.rules" \
+    "$pkgdir/usr/lib/udev/rules.d/98-robot-shell-backlight.rules"
+  install -Dm644 "$rs/native/robot-wm/PROTOCOL.md" \
+    "$pkgdir/usr/share/doc/robot-shell/PROTOCOL.md"
+  install -Dm644 "$rs/native/robot-linux-compositor/PROTOCOL.md" \
+    "$pkgdir/usr/share/doc/robot-shell/LINUX-WM-PROTOCOL.md"
+}
+
+package_robot-shell-bridge() {
+  pkgdesc='Robot Shell mainline Linux hardware, PAM/fprintd, and system settings bridge for LineageOS 23.2 Waydroid'
+  depends=(
+    'systemd-libs' 'gstreamer' 'gst-plugins-base-libs' 'gst-plugins-good'
+    'gst-plugin-pipewire' 'glib2' 'pam' 'polkit' 'pipewire' 'pipewire-pulse'
+    'wireplumber' 'networkmanager' 'bluez' 'upower' 'fprintd'
+    'gsettings-desktop-schemas' 'dbus' 'python' 'fcitx5' 'libime' 'fcitx5-pinyin-zhwiki'
+    'moto-blanc-config'
+  )
+  optdepends=(
+    'modemmanager: cellular telephony & SMS'
+    'callaudiod: voice call audio routing'
+    'iio-sensor-proxy: orientation & ambient light sensors'
+    'wl-clipboard: Wayland clipboard integration'
+    'librsvg: rasterize SVG desktop app icons to PNG for Android launcher'
+  )
+  backup=(
+    'etc/pam.d/robot-shell-password'
+    'etc/robot-shell/waydroid-bridge.lxc'
+    'etc/robot-shell/waydroid-blanc.prop'
+    'etc/environment.d/90-robot-shell.conf'
+    'etc/profile.d/90-robot-shell-linux-wm.sh'
+  )
+  install='robot-shell-bridge.install'
+
+  local rs="$srcdir/robot-shell"
+  DESTDIR="$pkgdir" meson install -C "$srcdir/build-bridge" --no-rebuild
+  install -Dm755 "$rs/packaging/bin/robot-shell-session" "$pkgdir/usr/bin/robot-shell-session"
+  install -Dm755 "$rs/packaging/bin/robot-waydroid-session" "$pkgdir/usr/bin/robot-waydroid-session"
+  install -Dm755 "$rs/packaging/bin/robot-waydroid-configure" "$pkgdir/usr/bin/robot-waydroid-configure"
+  install -Dm755 "$rs/packaging/bin/robot-archlinuxcn-setup" "$pkgdir/usr/bin/robot-archlinuxcn-setup"
+  install -Dm644 "$rs/packaging/etc/robot-shell/waydroid-blanc.prop" \
+    "$pkgdir/etc/robot-shell/waydroid-blanc.prop"
+  install -Dm644 "$rs/packaging/etc/environment.d/90-robot-shell.conf" \
+    "$pkgdir/etc/environment.d/90-robot-shell.conf"
+  install -Dm644 "$rs/packaging/etc/profile.d/90-robot-shell-linux-wm.sh" \
+    "$pkgdir/etc/profile.d/90-robot-shell-linux-wm.sh"
+  install -Dm644 "$rs/packaging/tmpfiles/robot-shell.conf" \
+    "$pkgdir/usr/lib/tmpfiles.d/robot-shell.conf"
+  install -Dm644 "$rs/packaging/systemd/robot-waydroid-init.service" \
+    "$pkgdir/usr/lib/systemd/system/robot-waydroid-init.service"
+  install -Dm644 "$rs/bridge/PROTOCOL.md" \
+    "$pkgdir/usr/share/doc/robot-shell/BRIDGE-PROTOCOL.md"
+}
+
+package_robot-shell-dm() {
+  pkgdesc='Robot Shell Wayland Display Manager (greetd initial_session + robot-dm.service)'
+  depends=(
+    'greetd'
+    "robot-shell-wm=${pkgver}-${pkgrel}"
+    "robot-shell-bridge=${pkgver}-${pkgrel}"
+    'waydroid'
+  )
+  provides=('display-manager')
+  conflicts=('sddm')
+  backup=('etc/greetd/robot-shell.toml' 'etc/pam.d/robot-shell')
+  install='robot-shell-dm.install'
+
+  local rs="$srcdir/robot-shell"
+  install -Dm644 "$rs/packaging/etc/greetd/robot-shell.toml" \
+    "$pkgdir/etc/greetd/robot-shell.toml"
+  install -Dm644 "$rs/packaging/etc/pam.d/robot-shell" \
+    "$pkgdir/etc/pam.d/robot-shell"
+  install -Dm644 "$rs/packaging/systemd/robot-dm.service" \
+    "$pkgdir/usr/lib/systemd/system/robot-dm.service"
+}
+
+package_robot-shell() {
+  pkgdesc='Robot Shell — LineageOS 23.2 on Mainline Wayland for Motorola Razr Fold (blanc)'
+  depends=(
+    "robot-shell-wm=${pkgver}-${pkgrel}"
+    "robot-shell-bridge=${pkgver}-${pkgrel}"
+    "robot-shell-dm=${pkgver}-${pkgrel}"
+    'waydroid'
+    'lxc'
+  )
+  install='robot-shell.install'
+}

@@ -1,0 +1,57 @@
+# Maintainer: moto-blanc-dev <hcgstd@proton.me>
+pkgbase=linux-moto-blanc
+pkgname=('linux-moto-blanc')
+pkgver=7.4.0
+pkgrel=1
+pkgdesc='Mainline Linux 7.4 kernel, modules, and DTB for Motorola Razr Fold (blanc / SM8845)'
+url='https://github.com/moto-blanc-dev/linux-moto-blanc'
+arch=('aarch64')
+license=('GPL-2.0-only')
+options=('!strip' '!debug')
+depends=('coreutils' 'initramfs' 'kmod' 'systemd-ukify')
+optdepends=(
+  'linux-firmware-qcom: Qualcomm SoC firmware'
+  'linux-firmware-atheros: Qualcomm Atheros Wi-Fi and Bluetooth firmware'
+  'wireless-regdb: wireless regulatory database'
+)
+makedepends=('bc' 'clang' 'lld' 'llvm' 'rust' 'rust-bindgen' 'python' 'git')
+provides=('linux' 'WIREGUARD-MODULE' 'KSMBD-MODULE')
+source=("linux-moto-blanc::git+https://github.com/moto-blanc-dev/linux-moto-blanc.git#tag=v${pkgver}-moto-blanc")
+sha256sums=('SKIP')
+
+build() {
+  if [[ -n "${BLANC_KERNEL_OUT:-}" && -f "${BLANC_KERNEL_OUT}/arch/arm64/boot/Image" ]]; then
+    return 0
+  fi
+  cd "$srcdir/linux-moto-blanc"
+  make O="$srcdir/kbuild" ARCH=arm64 LLVM=1 LOCALVERSION="" moto_blanc_defconfig
+  make O="$srcdir/kbuild" ARCH=arm64 LLVM=1 LOCALVERSION="" -j"$(nproc)" \
+    qcom/alor-motorola-blanc.dtb Image modules
+}
+
+package() {
+  local src="$srcdir/linux-moto-blanc"
+  local out="$srcdir/kbuild"
+  if [[ -n "${BLANC_KERNEL_OUT:-}" && -f "${BLANC_KERNEL_OUT}/arch/arm64/boot/Image" ]]; then
+    out="${BLANC_KERNEL_OUT}"
+    src="${BLANC_KERNEL_SRC:-$src}"
+  fi
+
+  local kver
+  kver="$(cat "$out/include/config/kernel.release")"
+  local moddir="$pkgdir/usr/lib/modules/$kver"
+  install -dm755 "$moddir/dtb/qcom" "$pkgdir/usr/share/dtbs/$pkgbase/qcom"
+
+  install -Dm644 "$out/arch/arm64/boot/Image" "$moddir/vmlinuz"
+  printf '%s\n' "$pkgbase" > "$moddir/pkgbase"
+  install -Dm644 "$out/arch/arm64/boot/dts/qcom/alor-motorola-blanc.dtb" \
+    "$moddir/dtb/qcom/alor-motorola-blanc.dtb"
+
+  ln -s "../../../../lib/modules/$kver/dtb/qcom/alor-motorola-blanc.dtb" \
+    "$pkgdir/usr/share/dtbs/$pkgbase/qcom/alor-motorola-blanc.dtb"
+
+  make -C "$src" O="$out" ARCH=arm64 LLVM=1 LOCALVERSION="" \
+    INSTALL_MOD_PATH="$pkgdir/usr" INSTALL_MOD_STRIP=1 \
+    DEPMOD=/doesnt/exist modules_install
+  rm -f "$moddir/build" "$moddir/source"
+}

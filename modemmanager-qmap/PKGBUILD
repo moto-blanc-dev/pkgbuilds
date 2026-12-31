@@ -1,0 +1,79 @@
+# Maintainer: moto-blanc-dev <hcgstd@proton.me>
+pkgname=modemmanager-qmap
+pkgver=1.24.2
+pkgrel=1
+pkgdesc='Mobile broadband modem management service (with upstream MR !1442 netlink UAF fix for QMAP)'
+arch=('aarch64')
+url='https://www.freedesktop.org/wiki/Software/ModemManager/'
+license=('GPL-2.0-or-later')
+depends=(
+  'bash'
+  'glib2'
+  'glibc'
+  'libgudev'
+  'libmbim'
+  "libmm-glib=${pkgver}"
+  'libqmi'
+  'libqrtr-glib'
+  'mobile-broadband-provider-info'
+  'polkit'
+  'ppp'
+  'systemd-libs'
+)
+makedepends=('meson' 'ninja' 'libxslt' 'glib2-devel')
+provides=("modemmanager=${pkgver}")
+conflicts=('modemmanager' 'modemmanager-blanc' 'modemmanager-fix')
+replaces=('modemmanager-blanc' 'modemmanager-fix')
+source=(
+  "https://gitlab.freedesktop.org/mobile-broadband/ModemManager/-/archive/${pkgver}/ModemManager-${pkgver}.tar.bz2"
+  '0001-netlink-fix-use-after-free.patch'
+)
+sha256sums=('SKIP' 'SKIP')
+
+prepare() {
+  cd "ModemManager-${pkgver}"
+  patch -Np1 -i "${srcdir}/0001-netlink-fix-use-after-free.patch"
+}
+
+build() {
+  local meson_options=(
+    -D dbus_policy_dir=/usr/share/dbus-1/system.d
+    -D dist_version="\"${pkgver}-${pkgrel}\""
+    -D gtk_doc=false
+    -D introspection=false
+    -D vapi=false
+    -D man=false
+    -D bash_completion=false
+    -D polkit=strict
+    -D plugin_qcom_soc=enabled
+    -D qrtr=true
+    -D qmi=true
+    -D mbim=true
+    -D systemd_journal=true
+    -D systemdsystemunitdir=/usr/lib/systemd/system
+    -D udevdir=/usr/lib/udev
+  )
+  [[ -n "${BLANC_MESON_CROSS:-}" ]] && meson_options+=(--cross-file "${BLANC_MESON_CROSS}")
+
+  rm -rf build
+  meson setup "ModemManager-${pkgver}" build \
+    --prefix=/usr \
+    --libexecdir=lib \
+    --sbindir=bin \
+    --sysconfdir=/etc \
+    --buildtype=release \
+    "${meson_options[@]}"
+  meson compile -C build
+}
+
+package() {
+  meson install -C build --destdir="${pkgdir}"
+  # Keep stock libmm-glib files untouched (owned by libmm-glib package)
+  rm -rf \
+    "${pkgdir}/usr/include" \
+    "${pkgdir}/usr/lib/libmm-glib"* \
+    "${pkgdir}/usr/lib/pkgconfig" \
+    "${pkgdir}/usr/lib/girepository-1.0" \
+    "${pkgdir}/usr/share/gir-1.0" \
+    "${pkgdir}/usr/share/vala"
+}

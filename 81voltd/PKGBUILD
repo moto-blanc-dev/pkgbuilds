@@ -1,0 +1,29 @@
+# Maintainer: moto-blanc-dev <hcgstd@proton.me>
+pkgname=81voltd
+pkgver=1.2.0
+pkgrel=1
+pkgdesc='IMS Data service (QMI service 770) on QRTR for Qualcomm VoLTE/VoNR'
+arch=('aarch64')
+url='https://gitlab.postmarketos.org/modem/81voltd'
+license=('GPL-3.0-or-later')
+depends=('glib2' 'libmm-glib' 'libqrtr-glib' 'libqmi')
+makedepends=('git' 'meson' 'ninja' 'qmic')
+source=("git+https://gitlab.postmarketos.org/modem/81voltd.git#tag=v${pkgver}")
+sha256sums=('SKIP')
+
+build() {
+  local extra_opts=()
+  [[ -n "${BLANC_MESON_CROSS:-}" ]] && extra_opts+=(--cross-file "${BLANC_MESON_CROSS}")
+  rm -rf build
+  meson setup 81voltd build \
+    --prefix=/usr \
+    --libexecdir=lib \
+    --sbindir=bin \
+    --buildtype=release \
+    "${extra_opts[@]}"
+  meson compile -C build
+}
+
+package() {
+  meson install -C build --destdir="${pkgdir}"
+}
